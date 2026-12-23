@@ -1,3 +1,15 @@
+> **Replaced by the "submit only what is missing" step in
+> [causal-impact-campaign](https://github.com/wan-huiyan/causal-impact-campaign/blob/main/plugins/causal-impact-campaign/references/cloud_run.md).**
+> No further changes are planned here.
+>
+> **Do not rely on the cache check in this skill.** One finished shuffle marks a whole spec as done, and
+> changes to the data or the code are ignored, so it can reuse stale results.
+>
+> ```bash
+> /plugin marketplace add wan-huiyan/causal-impact-campaign
+> /plugin install causal-impact-campaign@wan-huiyan-causal-impact-campaign
+> ```
+
 # Batch Experiment Cost Optimizer
 
 Minimize cloud batch experiment costs by checking for cached results before submitting new tasks. Works with any cloud batch system (GCP Cloud Run Jobs, AWS Batch, Azure Container Instances) that writes results to object storage.
@@ -20,7 +32,8 @@ claude plugin install batch-experiment-cost-optimizer@wan-huiyan-batch-experimen
 
 **Claude Code (git clone):**
 ```bash
-git clone https://github.com/wan-huiyan/batch-experiment-cost-optimizer.git ~/.claude/skills/batch-experiment-cost-optimizer
+git clone --depth 1 https://github.com/wan-huiyan/batch-experiment-cost-optimizer.git /tmp/batch-experiment-cost-optimizer
+mkdir -p ~/.claude/skills && cp -R /tmp/batch-experiment-cost-optimizer/plugins/batch-experiment-cost-optimizer ~/.claude/skills/batch-experiment-cost-optimizer
 ```
 
 **Cursor** (2.4+):
@@ -64,7 +77,7 @@ npx skills add wan-huiyan/batch-experiment-cost-optimizer --global
 ## Key Design Decisions
 
 - **File naming convention drives cache detection** -- predictable patterns like `results_spec_{idx}_shuffle_{n}.json` allow parsing without reading file contents
-- **Conservative cost estimates** -- $0.01/task assumes 2 min x 1 vCPU; actual Cloud Run costs are typically 30-50% lower
+- **Conservative cost estimates** -- $0.01/task is a rough upper bound for a 2 min, 1 vCPU task; at list price such a task with 2 GiB is about $0.003
 - **Seed determinism via offset** -- `seed = base + spec_id * 1000 + (shuffle_idx + offset)` ensures no collisions between runs
 
 ## Limitations
@@ -81,6 +94,7 @@ npx skills add wan-huiyan/batch-experiment-cost-optimizer --global
 
 ## Version History
 
+- **1.1.1** (2026-12) -- Retired: points to causal-impact-campaign. Warns that the cache check is unsafe, fixes the cost wording and the manual install path.
 - **1.0.0** (2026-04-02) -- Initial release. Extracted from a real session where cache-then-submit saved 42% on a 48-spec permutation test run (~$5 vs ~$14).
 
 ## License

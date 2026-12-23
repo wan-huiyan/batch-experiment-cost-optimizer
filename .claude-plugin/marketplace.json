@@ -10,7 +10,7 @@
       "name": "batch-experiment-cost-optimizer",
       "source": "./plugins/batch-experiment-cost-optimizer",
       "description": "Minimize cloud batch experiment costs with cached result checking, incremental submission, and cost estimation",
-      "version": "1.1.0"
+      "version": "1.1.1"
     }
   ]
 }
