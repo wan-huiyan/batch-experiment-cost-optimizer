@@ -1,7 +1,7 @@
 {
   "name": "batch-experiment-cost-optimizer",
   "description": "Minimize cloud batch experiment costs by checking for cached results before submitting new tasks. Supports GCS, S3, Azure Blob with incremental runs and cost estimation.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": {
     "name": "Huiyan Wan"
   },

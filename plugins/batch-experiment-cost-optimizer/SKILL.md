@@ -12,11 +12,18 @@ description: |
   shuffles", "top-up experiment", or when the user expresses cost concern about a
   large batch submission.
 author: Claude Code
-version: 1.0.0
+version: 1.1.1
 date: 2026-04-02
 ---
 
 # Batch Experiment Cost Optimizer
+
+## Read first: the cache check below is not safe
+
+It treats a spec as done when **one** of its shuffles exists, and it ignores changes to the data or
+the code, so it can reuse stale results. Use the "submit only what is missing" step in
+[causal-impact-campaign](https://github.com/wan-huiyan/causal-impact-campaign/blob/main/plugins/causal-impact-campaign/references/cloud_run.md)
+instead.
 
 ## Problem
 
@@ -67,7 +74,7 @@ For Azure: replace with `az storage blob list` or `BlobServiceClient.list_blobs(
 Present a cost table to the user BEFORE submitting:
 
 ```python
-# Conservative estimate: ~$0.01 per task (2 min x 1 vCPU at Cloud Run pricing)
+# Rough upper bound of $0.01 per task. At list price a 2 min, 1 vCPU, 2 GiB task is about $0.003.
 cost_per_task = 0.01
 scenarios = {
     "Top 12 per mode (48 specs)": 48 * 30,
@@ -122,7 +129,7 @@ all_files = subprocess.run(["gsutil", "ls", pattern], ...)
 for spec_idx, shuffles in grouped_results.items():
     real_effect = get_real_effect(spec_idx)
     perm_effects = [abs(s["abs_eff"]) for s in shuffles]
-    n_extreme = sum(1 for pe in perm_effects if pe >= real_effect)
+    n_extreme = sum(1 for pe in perm_effects if pe >= abs(real_effect))
     perm_p = (n_extreme + 1) / (len(shuffles) + 1)
 ```
 
@@ -137,7 +144,7 @@ After implementing, verify:
 
 ## Example
 
-Real-world session where this saved ~60% cost:
+Real-world session where this saved about 40% of the cost:
 
 ```
 $ python submit_permutation.py --per-mode 12 --n-shuffles 30 --exclude-bundles S54 --skip-cached
@@ -166,8 +173,9 @@ $ python submit_permutation.py --per-mode 12 --n-shuffles 30 --exclude-bundles S
 - **Don't delete cached results**: Use `--no-clean` flag. The default should preserve prior results.
 - **Seed determinism**: When using shuffle_offset, ensure seeds don't collide with prior runs.
   Pattern: `seed = base + spec_id * 1000 + shuffle_idx` where shuffle_idx includes offset.
-- **Cost estimate is conservative**: Cloud Run bills per-second, so 2-min tasks cost less than
-  $0.01 each. The $0.01/task estimate provides a safe upper bound.
+- **Cost estimate is conservative**: a 2 min, 1 vCPU, 2 GiB Cloud Run job task is about $0.003 at
+  `europe-west2` list price (1 minute minimum per task), so $0.01/task is about three times that.
+  Larger or longer tasks can exceed it.
 - **Cross-platform**: The cache-check-then-submit pattern works identically on AWS Batch (S3),
   Azure Container Instances (Blob Storage), or any system with object storage results.
 
